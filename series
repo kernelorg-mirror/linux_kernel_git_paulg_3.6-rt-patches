@@ -328,7 +328,7 @@ rfc-printk-don-27t-call-printk_tick-in-printk_needs_cpu.patch
 hrtimers-prepare-full-preemption.patch
 hrtimer-fixup-hrtimer-callback-changes-for-preempt-r.patch
 peter_zijlstra-frob-hrtimer.patch
-hrtimer-add-missing-debug_activate-aid-was-re-announce-3-0-6-rt17.patch
+hrtimer-add-missing-debug_activate-aid.patch
 hrtimer-fix-reprogram-madness.patch
 timer-fd-avoid-live-lock.patch
 
