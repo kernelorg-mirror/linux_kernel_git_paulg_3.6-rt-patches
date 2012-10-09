@@ -553,7 +553,7 @@ rfc-sched-rt-fix-wait_task_interactive-to-test-rt_spin_lock-state.patch
 
 cpu-rt-make-hotplug-lock-a-sleeping-spinlock-on-rt.patch
 
-softirq-preempt-fix-3-re.txt
+softirq-preempt-fix-3-re.patch
 scsi-qla2xxx-fix-bug-sleeping-function-called-from-invalid-context.patch
 upstream-net-rt-remove-preemption-disabling-in-netif_rx.patch
 
