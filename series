@@ -429,6 +429,7 @@ tasklist-lock-fix-section-conflict.patch
 
 # NOHZ/RTMUTEX
 timer-handle-idle-trylock-in-get-next-timer-irq.patch
+timer.c-fix-build-fail-for-RT_FULL.patch
 
 # RCU
 rcu-force-preempt-rcu-for-rt.patch
