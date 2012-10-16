@@ -1,5 +1,5 @@
-Subject: x86: Do not disable preemption in int3 on 32bit
 From: Steven Rostedt <rostedt@goodmis.org>
+Subject: x86: Do not disable preemption in int3 on 32bit
 
 Preemption must be disabled before enabling interrupts in do_trap
 on x86_64 because the stack in use for int3 and debug is a per CPU

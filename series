@@ -328,7 +328,7 @@ rfc-printk-don-27t-call-printk_tick-in-printk_needs_cpu.patch
 hrtimers-prepare-full-preemption.patch
 hrtimer-fixup-hrtimer-callback-changes-for-preempt-r.patch
 peter_zijlstra-frob-hrtimer.patch
-hrtimer-add-missing-debug_activate-aid-was-re-announce-3-0-6-rt17.patch
+hrtimer-add-missing-debug_activate-aid.patch
 hrtimer-fix-reprogram-madness.patch
 timer-fd-avoid-live-lock.patch
 
@@ -429,6 +429,7 @@ tasklist-lock-fix-section-conflict.patch
 
 # NOHZ/RTMUTEX
 timer-handle-idle-trylock-in-get-next-timer-irq.patch
+timer.c-fix-build-fail-for-RT_FULL.patch
 
 # RCU
 rcu-force-preempt-rcu-for-rt.patch
@@ -553,7 +554,7 @@ rfc-sched-rt-fix-wait_task_interactive-to-test-rt_spin_lock-state.patch
 
 cpu-rt-make-hotplug-lock-a-sleeping-spinlock-on-rt.patch
 
-softirq-preempt-fix-3-re.txt
+softirq-preempt-fix-3-re.patch
 scsi-qla2xxx-fix-bug-sleeping-function-called-from-invalid-context.patch
 upstream-net-rt-remove-preemption-disabling-in-netif_rx.patch
 
@@ -584,6 +585,7 @@ stomp-machine-deal-clever-with-stopper-lock.patch
 net-another-local-irq-disable-alloc-atomic-headache.patch
 net-use-cpu-light-in-ip-send-unicast-reply.patch
 peterz-srcu-crypto-chain.patch
+crypto-make-core-static-and-init-scru-early.patch
 x86-perf-uncore-deal-with-kfree.patch
 softirq-make-serving-softirqs-a-task-flag.patch
 softirq-split-handling-function.patch
@@ -594,5 +596,6 @@ softirq-split-locks.patch
 # nohz-fix-sirq-fallout.patch
 
 # Enable full RT
+rcu-tiny-solve-rt-mistery.patch
 kconfig-disable-a-few-options-rt.patch
 kconfig-preempt-rt-full.patch

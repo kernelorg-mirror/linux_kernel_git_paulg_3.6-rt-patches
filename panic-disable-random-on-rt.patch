@@ -1,4 +1,5 @@
 From: Thomas Gleixner <tglx@linutronix.de>
+Subject: panic: skip get_random_bytes for RT_FULL in init_oops_id
 
 ---
  kernel/panic.c |    2 ++
