@@ -60,7 +60,7 @@ Index: linux-stable/kernel/softirq.c
  /*
   * preempt_count and SOFTIRQ_OFFSET usage:
   * - preempt_count is changed by SOFTIRQ_OFFSET on entering or leaving
-@@ -384,28 +384,123 @@ asmlinkage void do_softirq(void)
+@@ -384,28 +384,117 @@ asmlinkage void do_softirq(void)
  
  #endif
  
@@ -155,8 +155,6 @@ Index: linux-stable/kernel/softirq.c
 + */
 +static void do_current_softirqs(int need_rcu_bh_qs)
 +{
-+	int retry = 0;
-+
 +	while (current->softirqs_raised) {
 +		int i = __ffs(current->softirqs_raised);
 +		unsigned int pending, mask = (1U << i);
@@ -183,10 +181,6 @@ Index: linux-stable/kernel/softirq.c
 +		}
 +		unlock_softirq(i);
 +		WARN_ON(current->softirq_nestcnt != 1);
-+		if (++retry == 20) {
-+			printk(KERN_ERR "Crap, %s looping forever in softirq\n",
-+			       current->comm);
-+		}
 +	}
  }
  
