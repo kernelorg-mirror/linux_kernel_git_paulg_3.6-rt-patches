@@ -25,8 +25,8 @@ threads.
 Signed-off-by: Thomas Gleixner <tglx@linutronix.de>
 ---
  include/linux/sched.h |    1 
- kernel/softirq.c      |  287 ++++++++++++++++++++++++++++++++------------------
- 2 files changed, 189 insertions(+), 99 deletions(-)
+ kernel/softirq.c      |  281 ++++++++++++++++++++++++++++++++------------------
+ 2 files changed, 183 insertions(+), 99 deletions(-)
 
 Index: linux-stable/include/linux/sched.h
 ===================================================================
@@ -60,7 +60,7 @@ Index: linux-stable/kernel/softirq.c
  /*
   * preempt_count and SOFTIRQ_OFFSET usage:
   * - preempt_count is changed by SOFTIRQ_OFFSET on entering or leaving
-@@ -384,28 +384,123 @@ asmlinkage void do_softirq(void)
+@@ -384,28 +384,117 @@ asmlinkage void do_softirq(void)
  
  #endif
  
@@ -108,17 +108,17 @@ Index: linux-stable/kernel/softirq.c
   */
 -static DEFINE_LOCAL_IRQ_LOCK(local_softirq_lock);
 +static DEFINE_PER_CPU(struct local_irq_lock [NR_SOFTIRQS], local_softirq_locks);
-+
+ 
+-static void __do_softirq_common(int need_rcu_bh_qs);
 +void __init softirq_early_init(void)
 +{
 +	int i;
  
--static void __do_softirq_common(int need_rcu_bh_qs);
+-void __do_softirq(void)
 +	for (i = 0; i < NR_SOFTIRQS; i++)
 +		local_irq_lock_init(local_softirq_locks[i]);
 +}
- 
--void __do_softirq(void)
++
 +static void lock_softirq(int which)
  {
 -	__do_softirq_common(0);
@@ -127,8 +127,7 @@ Index: linux-stable/kernel/softirq.c
  
 -void __init softirq_early_init(void)
 +static void unlock_softirq(int which)
- {
--	local_irq_lock_init(local_softirq_lock);
++{
 +	__local_unlock(&__get_cpu_var(local_softirq_locks[which]));
 +}
 +
@@ -154,9 +153,8 @@ Index: linux-stable/kernel/softirq.c
 + * in current context (or on behalf of ksoftirqd).
 + */
 +static void do_current_softirqs(int need_rcu_bh_qs)
-+{
-+	int retry = 0;
-+
+ {
+-	local_irq_lock_init(local_softirq_lock);
 +	while (current->softirqs_raised) {
 +		int i = __ffs(current->softirqs_raised);
 +		unsigned int pending, mask = (1U << i);
@@ -183,15 +181,11 @@ Index: linux-stable/kernel/softirq.c
 +		}
 +		unlock_softirq(i);
 +		WARN_ON(current->softirq_nestcnt != 1);
-+		if (++retry == 20) {
-+			printk(KERN_ERR "Crap, %s looping forever in softirq\n",
-+			       current->comm);
-+		}
 +	}
  }
  
  void local_bh_disable(void)
-@@ -420,17 +515,11 @@ void local_bh_enable(void)
+@@ -420,17 +509,11 @@ void local_bh_enable(void)
  	if (WARN_ON(current->softirq_nestcnt == 0))
  		return;
  
@@ -213,7 +207,7 @@ Index: linux-stable/kernel/softirq.c
  	current->softirq_nestcnt--;
  	migrate_enable();
  }
-@@ -455,37 +544,8 @@ int in_serving_softirq(void)
+@@ -455,37 +538,8 @@ int in_serving_softirq(void)
  }
  EXPORT_SYMBOL(in_serving_softirq);
  
@@ -253,7 +247,7 @@ Index: linux-stable/kernel/softirq.c
  {
  	/*
  	 * Prevent the current cpu from going offline.
-@@ -496,45 +556,90 @@ static int __thread_do_softirq(int cpu)
+@@ -496,45 +550,90 @@ static int __thread_do_softirq(int cpu)
  	 */
  	pin_current_cpu();
  	/*
@@ -310,8 +304,7 @@ Index: linux-stable/kernel/softirq.c
  
 -static int ksoftirqd_do_softirq(int cpu)
 +void __raise_softirq_irqoff(unsigned int nr)
- {
--	return __thread_do_softirq(cpu);
++{
 +	trace_softirq_raise(nr);
 +	or_softirq_pending(1UL << nr);
 +
@@ -360,12 +353,13 @@ Index: linux-stable/kernel/softirq.c
 +}
 +
 +static inline int ksoftirqd_softirq_pending(void)
-+{
+ {
+-	return __thread_do_softirq(cpu);
 +	return current->softirqs_raised;
  }
  
  static inline void local_bh_disable_nort(void) { }
-@@ -545,6 +650,10 @@ static inline void ksoftirqd_set_sched_p
+@@ -545,6 +644,10 @@ static inline void ksoftirqd_set_sched_p
  	struct sched_param param = { .sched_priority = 1 };
  
  	sched_setscheduler(current, SCHED_FIFO, &param);
@@ -376,7 +370,7 @@ Index: linux-stable/kernel/softirq.c
  }
  
  static inline void ksoftirqd_clr_sched_params(void)
-@@ -591,8 +700,14 @@ static inline void invoke_softirq(void)
+@@ -591,8 +694,14 @@ static inline void invoke_softirq(void)
  		wakeup_softirqd();
  		__local_bh_enable(SOFTIRQ_OFFSET);
  	}
@@ -392,7 +386,7 @@ Index: linux-stable/kernel/softirq.c
  #endif
  }
  
-@@ -616,26 +731,6 @@ void irq_exit(void)
+@@ -616,26 +725,6 @@ void irq_exit(void)
  	sched_preempt_enable_no_resched();
  }
  
@@ -419,7 +413,7 @@ Index: linux-stable/kernel/softirq.c
  void raise_softirq(unsigned int nr)
  {
  	unsigned long flags;
-@@ -645,12 +740,6 @@ void raise_softirq(unsigned int nr)
+@@ -645,12 +734,6 @@ void raise_softirq(unsigned int nr)
  	local_irq_restore(flags);
  }
  
@@ -432,7 +426,7 @@ Index: linux-stable/kernel/softirq.c
  void open_softirq(int nr, void (*action)(struct softirq_action *))
  {
  	softirq_vec[nr].action = action;
-@@ -1102,12 +1191,12 @@ static int run_ksoftirqd(void * __bind_c
+@@ -1102,12 +1185,12 @@ static int run_ksoftirqd(void * __bind_c
  
  	while (!kthread_should_stop()) {
  		preempt_disable();

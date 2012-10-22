@@ -599,3 +599,4 @@ softirq-split-locks.patch
 rcu-tiny-solve-rt-mistery.patch
 kconfig-disable-a-few-options-rt.patch
 kconfig-preempt-rt-full.patch
+#rt-replace-rt-spin-lock-to-raw-one-in-res_counter.patch
