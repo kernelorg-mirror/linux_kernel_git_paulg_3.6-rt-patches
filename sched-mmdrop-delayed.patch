@@ -10,8 +10,8 @@ Signed-off-by: Thomas Gleixner <tglx@linutronix.de>
  include/linux/mm_types.h |    4 ++++
  include/linux/sched.h    |   12 ++++++++++++
  kernel/fork.c            |   15 ++++++++++++++-
- kernel/sched/core.c      |   21 +++++++++++++++++++--
- 4 files changed, 49 insertions(+), 3 deletions(-)
+ kernel/sched/core.c      |   19 +++++++++++++++++--
+ 4 files changed, 47 insertions(+), 3 deletions(-)
 
 Index: linux-stable/include/linux/mm_types.h
 ===================================================================
@@ -138,16 +138,14 @@ Index: linux-stable/kernel/sched/core.c
  }
  
  /*
-@@ -5621,6 +5632,12 @@ migration_call(struct notifier_block *nf
+@@ -5622,6 +5633,10 @@ migration_call(struct notifier_block *nf
  
+ 	case CPU_DEAD:
  		calc_load_migrate(rq);
- 		break;
-+	case CPU_DEAD:
 +		if (per_cpu(idle_last_mm, cpu)) {
 +			mmdrop(per_cpu(idle_last_mm, cpu));
 +			per_cpu(idle_last_mm, cpu) = NULL;
 +		}
-+		break;
+ 		break;
  #endif
  	}
- 

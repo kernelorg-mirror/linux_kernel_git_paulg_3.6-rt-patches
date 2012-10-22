@@ -125,9 +125,9 @@ Index: linux-stable/drivers/net/rionet.c
 ===================================================================
 --- linux-stable.orig/drivers/net/rionet.c
 +++ linux-stable/drivers/net/rionet.c
-@@ -176,11 +176,7 @@ static int rionet_start_xmit(struct sk_b
- 	u16 destid;
+@@ -178,11 +178,7 @@ static int rionet_start_xmit(struct sk_b
  	unsigned long flags;
+ 	int add_num = 1;
  
 -	local_irq_save(flags);
 -	if (!spin_trylock(&rnet->tx_lock)) {
@@ -136,5 +136,5 @@ Index: linux-stable/drivers/net/rionet.c
 -	}
 +	spin_lock_irqsave(&rnet->tx_lock, flags);
  
- 	if ((rnet->tx_cnt + 1) > RIONET_TX_RING_SIZE) {
- 		netif_stop_queue(ndev);
+ 	if (is_multicast_ether_addr(eth->h_dest))
+ 		add_num = nact;
