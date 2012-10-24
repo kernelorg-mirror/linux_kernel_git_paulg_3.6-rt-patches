@@ -67,15 +67,15 @@ Index: linux-stable/kernel/debug/kdb/kdb_io.c
 ===================================================================
 --- linux-stable.orig/kernel/debug/kdb/kdb_io.c
 +++ linux-stable/kernel/debug/kdb/kdb_io.c
-@@ -553,7 +553,6 @@ int vkdb_printf(const char *fmt, va_list
- 	int diag;
+@@ -554,7 +554,6 @@ int vkdb_printf(const char *fmt, va_list
  	int linecount;
+ 	int colcount;
  	int logging, saved_loglevel = 0;
 -	int saved_trap_printk;
  	int got_printf_lock = 0;
  	int retlen = 0;
  	int fnd, len;
-@@ -564,8 +563,6 @@ int vkdb_printf(const char *fmt, va_list
+@@ -565,8 +564,6 @@ int vkdb_printf(const char *fmt, va_list
  	unsigned long uninitialized_var(flags);
  
  	preempt_disable();
@@ -84,7 +84,7 @@ Index: linux-stable/kernel/debug/kdb/kdb_io.c
  
  	/* Serialize kdb_printf if multiple cpus try to write at once.
  	 * But if any cpu goes recursive in kdb, just print the output,
-@@ -810,7 +807,6 @@ kdb_print_out:
+@@ -833,7 +830,6 @@ kdb_print_out:
  	} else {
  		__release(kdb_printf_lock);
  	}
@@ -92,7 +92,7 @@ Index: linux-stable/kernel/debug/kdb/kdb_io.c
  	preempt_enable();
  	return retlen;
  }
-@@ -820,9 +816,11 @@ int kdb_printf(const char *fmt, ...)
+@@ -843,9 +839,11 @@ int kdb_printf(const char *fmt, ...)
  	va_list ap;
  	int r;
  
