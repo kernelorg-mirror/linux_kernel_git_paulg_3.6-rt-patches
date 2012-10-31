@@ -1,0 +1,40 @@
+From 37621e498ea065b1ee2ae4b23eb4674af06b1921 Mon Sep 17 00:00:00 2001
+From: Paul Gortmaker <paul.gortmaker@windriver.com>
+Date: Wed, 31 Oct 2012 00:50:16 -0400
+Subject: [PATCH] x86_32: preempt-lazy: fix invalid compare for bit 9 in %cl
+
+To fix:
+
+  arch/x86/kernel/entry_32.S: Assembler messages:
+  arch/x86/kernel/entry_32.S:359: Warning: 512 shortened to 0
+
+Line 359 is:
+  testb $_TIF_NEED_RESCHED_LAZY, %cl
+
+and the LAZY flag is:
+  arch/x86/include/asm/thread_info.h:#define TIF_NEED_RESCHED_LAZY        9       /* lazy rescheduling necessary */
+  arch/x86/include/asm/thread_info.h:#define _TIF_NEED_RESCHED_LAZY       (1 << TIF_NEED_RESCHED_LAZY)
+
+So we are outside the range of a testb on %cl, hence the warning.
+
+[This can be squished into the commit:
+  "sched: Add support for lazy preemption" ]
+
+Signed-off-by: Paul Gortmaker <paul.gortmaker@windriver.com>
+
+diff --git a/arch/x86/kernel/entry_32.S b/arch/x86/kernel/entry_32.S
+index 99f87af..4d46358 100644
+--- a/arch/x86/kernel/entry_32.S
++++ b/arch/x86/kernel/entry_32.S
+@@ -356,7 +356,7 @@ need_resched:
+ 
+ 	cmpl $0,TI_preempt_lazy_count(%ebp)	# non-zero preempt_lazy_count ?
+ 	jnz  restore_all
+-	testb $_TIF_NEED_RESCHED_LAZY, %cl
++	testb $_TIF_NEED_RESCHED_LAZY>>8, %ch
+ 	jz restore_all
+ 
+ 1:	testl $X86_EFLAGS_IF,PT_EFLAGS(%esp)	# interrupts off (exception path) ?
+-- 
+1.7.12.1
+
