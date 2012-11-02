@@ -229,7 +229,7 @@ Index: linux-stable/kernel/Kconfig.preempt
 +	bool
 +
 +config PREEMPT_LAZY
-+	def_bool y if HAVE_PREEMPT_LAZE && PREEMPT_RT_FULL
++	def_bool y if HAVE_PREEMPT_LAZY && PREEMPT_RT_FULL
 +
  choice
  	prompt "Preemption Model"
