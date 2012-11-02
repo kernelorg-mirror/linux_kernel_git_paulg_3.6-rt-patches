@@ -595,7 +595,6 @@ softirq-split-locks.patch
 rcu-tiny-solve-rt-mistery.patch
 slub-correct-per-cpu-slab.patch
 mm-enable-slub.patch
-cpufreq-powernow-k8-fix-bogus-smp-processor-id-usage.patch
 hrtimer-raise-softirq-if-hrtimer-irq-stalled.patch
 
 rcu-disable-rcu-fast-no-hz-on-rt.patch

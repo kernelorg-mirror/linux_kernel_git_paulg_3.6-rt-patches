@@ -299,7 +299,7 @@ Index: linux-stable/kernel/sched/core.c
  	task_thread_info(p)->preempt_count = 1;
  #endif
 +#ifdef CONFIG_HAVE_PREEMPT_LAZY
-+	task_thread_info(idle)->preempt_lazy_count = 0;
++	task_thread_info(p)->preempt_lazy_count = 0;
 +#endif
  #ifdef CONFIG_SMP
  	plist_node_init(&p->pushable_tasks, MAX_PRIO);
