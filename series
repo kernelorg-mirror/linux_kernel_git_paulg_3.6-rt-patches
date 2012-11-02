@@ -604,12 +604,14 @@ softirq-adapt-nohz-pending-debug-code-to-new-scheme.patch
 softirq-add-more-debug.patch
 net-netif-rx-ni-use-local-bh-disable.patch
 
-# CHECKME
-#rt-replace-rt-spin-lock-to-raw-one-in-res_counter.patch
+fix-random-fallout.patch
+
+preempt-lazy-support.patch
+x86-preempt-lazy.patch
+arm-preempt-lazy-support.patch
 
 # Enable full RT
-preempt-lazy-support.patch
+powerpc-preempt-lazy-support.patch
 kconfig-disable-a-few-options-rt.patch
 kconfig-preempt-rt-full.patch
 
-#preempt-lazy-support.patch

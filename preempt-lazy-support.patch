@@ -52,119 +52,19 @@ performance.
 
 Signed-off-by: Thomas Gleixner <tglx@linutronix.de>
 ---
- arch/x86/Kconfig                   |    1 
- arch/x86/include/asm/thread_info.h |    4 ++
- arch/x86/kernel/asm-offsets.c      |    1 
- arch/x86/kernel/entry_32.S         |    8 ++++-
- arch/x86/kernel/entry_64.S         |   10 +++++-
- include/linux/ftrace_event.h       |    1 
- include/linux/preempt.h            |   38 +++++++++++++++++++++++++-
- include/linux/sched.h              |   51 +++++++++++++++++++++++++++++++---
- kernel/Kconfig.preempt             |    3 ++
- kernel/sched/core.c                |   54 +++++++++++++++++++++++++++++++++++++
- kernel/sched/fair.c                |   16 +++++-----
- kernel/sched/features.h            |    2 +
- kernel/sched/sched.h               |    9 ++++++
- kernel/trace/trace.c               |   41 ++++++++++++++++------------
- kernel/trace/trace.h               |    2 +
- kernel/trace/trace_output.c        |   13 +++++++-
- 16 files changed, 218 insertions(+), 36 deletions(-)
+ include/linux/ftrace_event.h |    1 
+ include/linux/preempt.h      |   38 ++++++++++++++++++++++++++-
+ include/linux/sched.h        |   51 ++++++++++++++++++++++++++++++++----
+ kernel/Kconfig.preempt       |    6 ++++
+ kernel/sched/core.c          |   60 ++++++++++++++++++++++++++++++++++++++++++-
+ kernel/sched/fair.c          |   16 +++++------
+ kernel/sched/features.h      |    4 ++
+ kernel/sched/sched.h         |    9 ++++++
+ kernel/trace/trace.c         |   41 +++++++++++++++++------------
+ kernel/trace/trace.h         |    2 +
+ kernel/trace/trace_output.c  |   13 +++++++--
+ 11 files changed, 207 insertions(+), 34 deletions(-)
 
-Index: linux-stable/arch/x86/Kconfig
-===================================================================
---- linux-stable.orig/arch/x86/Kconfig
-+++ linux-stable/arch/x86/Kconfig
-@@ -97,6 +97,7 @@ config X86
- 	select KTIME_SCALAR if X86_32
- 	select GENERIC_STRNCPY_FROM_USER
- 	select GENERIC_STRNLEN_USER
-+	select HAVE_PREEMPT_LAZY
- 
- config INSTRUCTION_DECODER
- 	def_bool (KPROBES || PERF_EVENTS || UPROBES)
-Index: linux-stable/arch/x86/include/asm/thread_info.h
-===================================================================
---- linux-stable.orig/arch/x86/include/asm/thread_info.h
-+++ linux-stable/arch/x86/include/asm/thread_info.h
-@@ -31,6 +31,8 @@ struct thread_info {
- 	__u32			cpu;		/* current CPU */
- 	int			preempt_count;	/* 0 => preemptable,
- 						   <0 => BUG */
-+	int			preempt_lazy_count;	/* 0 => lazy preemptable,
-+							   <0 => BUG */
- 	mm_segment_t		addr_limit;
- 	struct restart_block    restart_block;
- 	void __user		*sysenter_return;
-@@ -83,6 +85,7 @@ struct thread_info {
- #define TIF_SYSCALL_EMU		6	/* syscall emulation active */
- #define TIF_SYSCALL_AUDIT	7	/* syscall auditing active */
- #define TIF_SECCOMP		8	/* secure computing */
-+#define TIF_NEED_RESCHED_LAZY	9	/* lazy rescheduling necessary */
- #define TIF_MCE_NOTIFY		10	/* notify userspace of an MCE */
- #define TIF_USER_RETURN_NOTIFY	11	/* notify kernel of userspace return */
- #define TIF_UPROBE		12	/* breakpointed or singlestepping */
-@@ -108,6 +111,7 @@ struct thread_info {
- #define _TIF_SYSCALL_EMU	(1 << TIF_SYSCALL_EMU)
- #define _TIF_SYSCALL_AUDIT	(1 << TIF_SYSCALL_AUDIT)
- #define _TIF_SECCOMP		(1 << TIF_SECCOMP)
-+#define _TIF_NEED_RESCHED_LAZY	(1 << TIF_NEED_RESCHED_LAZY)
- #define _TIF_MCE_NOTIFY		(1 << TIF_MCE_NOTIFY)
- #define _TIF_USER_RETURN_NOTIFY	(1 << TIF_USER_RETURN_NOTIFY)
- #define _TIF_UPROBE		(1 << TIF_UPROBE)
-Index: linux-stable/arch/x86/kernel/asm-offsets.c
-===================================================================
---- linux-stable.orig/arch/x86/kernel/asm-offsets.c
-+++ linux-stable/arch/x86/kernel/asm-offsets.c
-@@ -33,6 +33,7 @@ void common(void) {
- 	OFFSET(TI_status, thread_info, status);
- 	OFFSET(TI_addr_limit, thread_info, addr_limit);
- 	OFFSET(TI_preempt_count, thread_info, preempt_count);
-+	OFFSET(TI_preempt_lazy_count, thread_info, preempt_lazy_count);
- 
- 	BLANK();
- 	OFFSET(crypto_tfm_ctx_offset, crypto_tfm, __crt_ctx);
-Index: linux-stable/arch/x86/kernel/entry_32.S
-===================================================================
---- linux-stable.orig/arch/x86/kernel/entry_32.S
-+++ linux-stable/arch/x86/kernel/entry_32.S
-@@ -352,8 +352,14 @@ ENTRY(resume_kernel)
- need_resched:
- 	movl TI_flags(%ebp), %ecx	# need_resched set ?
- 	testb $_TIF_NEED_RESCHED, %cl
-+	jnz 1f
-+
-+	cmpl $0,TI_preempt_lazy_count(%ebp)	# non-zero preempt_lazy_count ?
-+	jnz  restore_all
-+	testb $_TIF_NEED_RESCHED_LAZY, %cl
- 	jz restore_all
--	testl $X86_EFLAGS_IF,PT_EFLAGS(%esp)	# interrupts off (exception path) ?
-+
-+1:	testl $X86_EFLAGS_IF,PT_EFLAGS(%esp)	# interrupts off (exception path) ?
- 	jz restore_all
- 	call preempt_schedule_irq
- 	jmp need_resched
-Index: linux-stable/arch/x86/kernel/entry_64.S
-===================================================================
---- linux-stable.orig/arch/x86/kernel/entry_64.S
-+++ linux-stable/arch/x86/kernel/entry_64.S
-@@ -1003,9 +1003,15 @@ retint_signal:
- ENTRY(retint_kernel)
- 	cmpl $0,TI_preempt_count(%rcx)
- 	jnz  retint_restore_args
--	bt  $TIF_NEED_RESCHED,TI_flags(%rcx)
-+	bt   $TIF_NEED_RESCHED,TI_flags(%rcx)
-+	jc   1f
-+
-+	cmpl $0,TI_preempt_lazy_count(%rcx)
-+	jnz  retint_restore_args
-+	bt   $TIF_NEED_RESCHED_LAZY,TI_flags(%rcx)
- 	jnc  retint_restore_args
--	bt   $9,EFLAGS-ARGOFFSET(%rsp)	/* interrupts off? */
-+
-+1:	bt   $9,EFLAGS-ARGOFFSET(%rsp)	/* interrupts off? */
- 	jnc  retint_restore_args
- 	call preempt_schedule_irq
- 	jmp exit_intr
 Index: linux-stable/include/linux/ftrace_event.h
 ===================================================================
 --- linux-stable.orig/include/linux/ftrace_event.h
@@ -185,7 +85,7 @@ Index: linux-stable/include/linux/preempt.h
  
  #define preempt_count()	(current_thread_info()->preempt_count)
  
-+#ifdef CONFIG_HAVE_PREEMPT_LAZY
++#ifdef CONFIG_PREEMPT_LAZY
 +#define add_preempt_lazy_count(val)	do { preempt_lazy_count() += (val); } while (0)
 +#define sub_preempt_lazy_count(val)	do { preempt_lazy_count() -= (val); } while (0)
 +#define inc_preempt_lazy_count()	add_preempt_lazy_count(1)
@@ -203,7 +103,7 @@ Index: linux-stable/include/linux/preempt.h
  
  asmlinkage void preempt_schedule(void);
  
-+# ifdef CONFIG_HAVE_PREEMPT_LAZY
++# ifdef CONFIG_PREEMPT_LAZY
 +#define preempt_check_resched() \
 +do { \
 +	if (unlikely(test_thread_flag(TIF_NEED_RESCHED) || \
@@ -256,7 +156,7 @@ Index: linux-stable/include/linux/sched.h
  	return unlikely(test_tsk_thread_flag(tsk,TIF_NEED_RESCHED));
  }
  
-+#ifdef CONFIG_HAVE_PREEMPT_LAZY
++#ifdef CONFIG_PREEMPT_LAZY
 +static inline void set_tsk_need_resched_lazy(struct task_struct *tsk)
 +{
 +	set_tsk_thread_flag(tsk,TIF_NEED_RESCHED_LAZY);
@@ -321,12 +221,15 @@ Index: linux-stable/kernel/Kconfig.preempt
 ===================================================================
 --- linux-stable.orig/kernel/Kconfig.preempt
 +++ linux-stable/kernel/Kconfig.preempt
-@@ -6,6 +6,9 @@ config PREEMPT_RT_BASE
+@@ -6,6 +6,12 @@ config PREEMPT_RT_BASE
  	bool
  	select PREEMPT
  
 +config HAVE_PREEMPT_LAZY
 +	bool
++
++config PREEMPT_LAZY
++	def_bool y if HAVE_PREEMPT_LAZE && PREEMPT_RT_FULL
 +
  choice
  	prompt "Preemption Model"
@@ -339,7 +242,7 @@ Index: linux-stable/kernel/sched/core.c
  		smp_send_reschedule(cpu);
  }
  
-+#ifdef CONFIG_HAVE_PREEMPT_LAZY
++#ifdef CONFIG_PREEMPT_LAZY
 +void resched_task_lazy(struct task_struct *p)
 +{
 +	int cpu;
@@ -377,7 +280,7 @@ Index: linux-stable/kernel/sched/core.c
  	assert_raw_spin_locked(&task_rq(p)->lock);
  	set_tsk_need_resched(p);
  }
-+#ifdef CONFIG_HAVE_PREEMPT_LAZY
++#ifdef CONFIG_PREEMPT_LAZY
 +void resched_task_lazy(struct task_struct *p)
 +{
 +	if (!sched_feat(PREEMPT_LAZY)) {
@@ -391,7 +294,17 @@ Index: linux-stable/kernel/sched/core.c
  #endif /* CONFIG_SMP */
  
  #if defined(CONFIG_RT_GROUP_SCHED) || (defined(CONFIG_FAIR_GROUP_SCHED) && \
-@@ -3448,6 +3490,7 @@ void migrate_disable(void)
+@@ -1838,6 +1880,9 @@ void sched_fork(struct task_struct *p)
+ 	/* Want to start with kernel preemption disabled. */
+ 	task_thread_info(p)->preempt_count = 1;
+ #endif
++#ifdef CONFIG_HAVE_PREEMPT_LAZY
++	task_thread_info(idle)->preempt_lazy_count = 0;
++#endif
+ #ifdef CONFIG_SMP
+ 	plist_node_init(&p->pushable_tasks, MAX_PRIO);
+ #endif
+@@ -3448,6 +3493,7 @@ void migrate_disable(void)
  		return;
  	}
  
@@ -399,7 +312,7 @@ Index: linux-stable/kernel/sched/core.c
  	pin_current_cpu();
  	p->migrate_disable = 1;
  	preempt_enable();
-@@ -3503,6 +3546,7 @@ void migrate_enable(void)
+@@ -3503,6 +3549,7 @@ void migrate_enable(void)
  
  	unpin_current_cpu();
  	preempt_enable();
@@ -407,7 +320,7 @@ Index: linux-stable/kernel/sched/core.c
  }
  EXPORT_SYMBOL(migrate_enable);
  #else
-@@ -3603,6 +3647,7 @@ need_resched:
+@@ -3603,6 +3650,7 @@ need_resched:
  	put_prev_task(rq, prev);
  	next = pick_next_task(rq);
  	clear_tsk_need_resched(prev);
@@ -415,11 +328,11 @@ Index: linux-stable/kernel/sched/core.c
  	rq->skip_clock_update = 0;
  
  	if (likely(prev != next)) {
-@@ -3724,6 +3769,14 @@ asmlinkage void __sched notrace preempt_
+@@ -3724,6 +3772,14 @@ asmlinkage void __sched notrace preempt_
  	if (likely(ti->preempt_count || irqs_disabled()))
  		return;
  
-+#ifdef CONFIG_HAVE_PREEMPT_LAZY
++#ifdef CONFIG_PREEMPT_LAZY
 +	/*
 +	 * Check for lazy preemption
 +	 */
@@ -430,14 +343,17 @@ Index: linux-stable/kernel/sched/core.c
  	do {
  		add_preempt_count_notrace(PREEMPT_ACTIVE);
  		/*
-@@ -5331,6 +5384,7 @@ void __cpuinit init_idle(struct task_str
+@@ -5331,7 +5387,9 @@ void __cpuinit init_idle(struct task_str
  
  	/* Set the preempt count _outside_ the spinlocks! */
  	task_thread_info(idle)->preempt_count = 0;
+-
++#ifdef CONFIG_HAVE_PREEMPT_LAZY
 +	task_thread_info(idle)->preempt_lazy_count = 0;
- 
++#endif
  	/*
  	 * The idle tasks have their own, simple scheduling class:
+ 	 */
 Index: linux-stable/kernel/sched/fair.c
 ===================================================================
 --- linux-stable.orig/kernel/sched/fair.c
@@ -518,11 +434,13 @@ Index: linux-stable/kernel/sched/features.h
 ===================================================================
 --- linux-stable.orig/kernel/sched/features.h
 +++ linux-stable/kernel/sched/features.h
-@@ -68,8 +68,10 @@ SCHED_FEAT(NONTASK_POWER, true)
+@@ -68,8 +68,12 @@ SCHED_FEAT(NONTASK_POWER, true)
  SCHED_FEAT(TTWU_QUEUE, true)
  #else
  SCHED_FEAT(TTWU_QUEUE, false)
++# ifdef CONFIG_PREEMPT_LAZY
 +SCHED_FEAT(PREEMPT_LAZY, true)
++# endif
  #endif
  
  SCHED_FEAT(FORCE_SD_OVERLAP, false)
@@ -537,7 +455,7 @@ Index: linux-stable/kernel/sched/sched.h
  extern void resched_task(struct task_struct *p);
  extern void resched_cpu(int cpu);
  
-+#ifdef CONFIG_HAVE_PREEMPT_LAZY
++#ifdef CONFIG_PREEMPT_LAZY
 +extern void resched_task_lazy(struct task_struct *tsk);
 +#else
 +static inline void resched_task_lazy(struct task_struct *tsk)
