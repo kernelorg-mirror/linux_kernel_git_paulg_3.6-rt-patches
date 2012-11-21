@@ -615,3 +615,4 @@ powerpc-preempt-lazy-support.patch
 kconfig-disable-a-few-options-rt.patch
 kconfig-preempt-rt-full.patch
 
+#arm-highmem-use-kmap-on-rt.patch
