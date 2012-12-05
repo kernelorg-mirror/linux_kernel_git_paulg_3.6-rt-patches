@@ -612,6 +612,9 @@ arm-preempt-lazy-support.patch
 
 # Enable full RT
 powerpc-preempt-lazy-support.patch
+wait-simple-implementation.patch
+rcutiny-use-simple-waitqueue.patch
+sched-enqueue-to-head.patch
 kconfig-disable-a-few-options-rt.patch
 kconfig-preempt-rt-full.patch
 

@@ -7,9 +7,9 @@ Signed-off-by: Thomas Gleixner <tglx@linutronix.de>
  arch/arm/Kconfig                   |    1 +
  arch/arm/include/asm/thread_info.h |    3 +++
  arch/arm/kernel/asm-offsets.c      |    1 +
- arch/arm/kernel/entry-armv.S       |    8 ++++++++
+ arch/arm/kernel/entry-armv.S       |   13 +++++++++++--
  arch/arm/kernel/signal.c           |    3 ++-
- 5 files changed, 15 insertions(+), 1 deletion(-)
+ 5 files changed, 18 insertions(+), 3 deletions(-)
 
 Index: linux-stable/arch/arm/Kconfig
 ===================================================================
@@ -67,20 +67,28 @@ Index: linux-stable/arch/arm/kernel/entry-armv.S
 ===================================================================
 --- linux-stable.orig/arch/arm/kernel/entry-armv.S
 +++ linux-stable/arch/arm/kernel/entry-armv.S
-@@ -221,6 +221,12 @@ __irq_svc:
- 	movne	r0, #0				@ force flags to 0
- 	tst	r0, #_TIF_NEED_RESCHED
- 	blne	svc_preempt
-+	ldr	r8, [tsk, #TI_PREEMPT_LAZY]	@ get preempt lazy count
+@@ -216,11 +216,18 @@ __irq_svc:
+ #ifdef CONFIG_PREEMPT
+ 	get_thread_info tsk
+ 	ldr	r8, [tsk, #TI_PREEMPT]		@ get preempt count
+-	ldr	r0, [tsk, #TI_FLAGS]		@ get flags
+ 	teq	r8, #0				@ if preempt count != 0
++	bne	1f				@ return from exeption
 +	ldr	r0, [tsk, #TI_FLAGS]		@ get flags
++	tst	r0, #_TIF_NEED_RESCHED		@ if NEED_RESCHED is set
++	blne	svc_preempt			@ preempt!
++
++	ldr	r8, [tsk, #TI_PREEMPT_LAZY]	@ get preempt lazy count
 +	teq	r8, #0				@ if preempt lazy count != 0
-+	movne	r0, #0				@ force flags to 0
+ 	movne	r0, #0				@ force flags to 0
+-	tst	r0, #_TIF_NEED_RESCHED
 +	tst	r0, #_TIF_NEED_RESCHED_LAZY
-+	blne	svc_preempt
+ 	blne	svc_preempt
++1:
  #endif
  
  #ifdef CONFIG_TRACE_IRQFLAGS
-@@ -240,6 +246,8 @@ svc_preempt:
+@@ -240,6 +247,8 @@ svc_preempt:
  1:	bl	preempt_schedule_irq		@ irq en/disable is done inside
  	ldr	r0, [tsk, #TI_FLAGS]		@ get new tasks TI_FLAGS
  	tst	r0, #_TIF_NEED_RESCHED
