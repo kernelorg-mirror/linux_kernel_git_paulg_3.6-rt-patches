@@ -12,14 +12,22 @@ make progress.
 Signed-off-by: Thomas Gleixner <tglx@linutronix.de>
 Cc: stable-rt@vger.kernel.org
 ---
- block/blk-ioc.c |    4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
+ block/blk-ioc.c |    5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
 
 Index: linux-stable/block/blk-ioc.c
 ===================================================================
 --- linux-stable.orig/block/blk-ioc.c
 +++ linux-stable/block/blk-ioc.c
-@@ -110,7 +110,7 @@ static void ioc_release_fn(struct work_s
+@@ -8,6 +8,7 @@
+ #include <linux/blkdev.h>
+ #include <linux/bootmem.h>	/* for max_pfn/max_low_pfn */
+ #include <linux/slab.h>
++#include <linux/delay.h>
+ 
+ #include "blk.h"
+ 
+@@ -110,7 +111,7 @@ static void ioc_release_fn(struct work_s
  			spin_unlock(q->queue_lock);
  		} else {
  			spin_unlock_irqrestore(&ioc->lock, flags);
@@ -28,7 +36,7 @@ Index: linux-stable/block/blk-ioc.c
  			spin_lock_irqsave_nested(&ioc->lock, flags, 1);
  		}
  	}
-@@ -188,7 +188,7 @@ retry:
+@@ -188,7 +189,7 @@ retry:
  			spin_unlock(icq->q->queue_lock);
  		} else {
  			spin_unlock_irqrestore(&ioc->lock, flags);
