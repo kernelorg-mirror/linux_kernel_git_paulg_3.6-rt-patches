@@ -4,9 +4,9 @@ Date: Tue, 04 Dec 2012 08:56:41 +0100
 
 The following scenario does not work correctly:
 
-Runqueue of CPU1 contains two runnable and pinned tasks:
-	 T1: SCHED_FIFO, prio 80
-	 T2: SCHED_FIFO, prio 80
+Runqueue of CPUx contains two runnable and pinned tasks:
+ T1: SCHED_FIFO, prio 80
+ T2: SCHED_FIFO, prio 80
 
 T1 is on the cpu and executes the following syscalls (classic priority
 ceiling scenario):
@@ -32,70 +32,39 @@ give the CPU up voluntarily or are preempted by a higher priority
 task. In the latter case the preempted task must get back on the CPU
 after the preempting task schedules out again.
 
-We fixed a similar issue already in commit 60db48c(sched: Queue a
+We fixed a similar issue already in commit 60db48c (sched: Queue a
 deboosted task to the head of the RT prio queue). The same treatment
-is necessary for sched_setscheduler().
+is necessary for sched_setscheduler(). So enqueue to head of the prio
+bucket list if the priority of the task is lowered.
 
-While analyzing the problem I noticed that the fix in
-rt_mutex_setprio() is one off. The head queueing depends on old
-priority greater than new priority (user space view), but in fact it
-needs to have the same treatment for equal priority. Instead of
-blindly changing the condition to <= it's better to avoid the whole
-dequeue/requeue business for the equal priority case completely.
+It might be possible that existing user space relies on the current
+behaviour, but it can be considered highly unlikely due to the corner
+case nature of the application scenario.
 
 Signed-off-by: Thomas Gleixner <tglx@linutronix.de>
 Cc: stable@vger.kernel.org
 Cc: stable-rt@vger.kernel.org
 ---
- kernel/sched/core.c |   16 ++++++++++++----
- 1 file changed, 12 insertions(+), 4 deletions(-)
+ kernel/sched/core.c |    9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
 
 Index: linux-stable/kernel/sched/core.c
 ===================================================================
 --- linux-stable.orig/kernel/sched/core.c
 +++ linux-stable/kernel/sched/core.c
-@@ -4268,6 +4268,8 @@ void rt_mutex_setprio(struct task_struct
- 
- 	trace_sched_pi_setprio(p, prio);
- 	oldprio = p->prio;
-+	if (oldprio == prio)
-+		goto out_unlock;
- 	prev_class = p->sched_class;
- 	on_rq = p->on_rq;
- 	running = task_current(rq, p);
-@@ -4618,6 +4620,13 @@ recheck:
- 		task_rq_unlock(rq, p, &flags);
- 		goto recheck;
- 	}
-+
-+	p->sched_reset_on_fork = reset_on_fork;
-+
-+	oldprio = p->prio;
-+	if (oldprio == param->sched_priority)
-+		goto out;
-+
- 	on_rq = p->on_rq;
- 	running = task_current(rq, p);
- 	if (on_rq)
-@@ -4625,18 +4634,17 @@ recheck:
- 	if (running)
- 		p->sched_class->put_prev_task(rq, p);
- 
--	p->sched_reset_on_fork = reset_on_fork;
--
--	oldprio = p->prio;
- 	prev_class = p->sched_class;
- 	__setscheduler(rq, p, policy, param->sched_priority);
+@@ -4636,8 +4636,13 @@ recheck:
  
  	if (running)
  		p->sched_class->set_curr_task(rq);
- 	if (on_rq)
+-	if (on_rq)
 -		enqueue_task(rq, p, 0);
-+		enqueue_task(rq, p, oldprio < param->sched_priority ?
-+			     ENQUEUE_HEAD : 0);
++	if (on_rq) {
++		/*
++		 * We enqueue to tail when the priority of a task is
++		 * increased (user space view).
++		 */
++		enqueue_task(rq, p, oldprio <= p->prio ? ENQUEUE_HEAD : 0);
++	}
  
  	check_class_changed(rq, p, prev_class, oldprio);
-+out:
  	task_rq_unlock(rq, p, &flags);
- 
- 	rt_mutex_adjust_pi(p);

@@ -614,7 +614,10 @@ arm-preempt-lazy-support.patch
 powerpc-preempt-lazy-support.patch
 wait-simple-implementation.patch
 rcutiny-use-simple-waitqueue.patch
+sched-adjust-reset-on-fork-always.patch
 sched-enqueue-to-head.patch
+sched-consider-pi-boosting-in-setscheduler.patch
+block-use-cpu-chill.patch
 kconfig-disable-a-few-options-rt.patch
 kconfig-preempt-rt-full.patch
 
