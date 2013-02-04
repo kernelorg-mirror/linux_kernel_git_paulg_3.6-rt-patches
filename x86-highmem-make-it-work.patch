@@ -7,10 +7,10 @@ It had been enabled quite some time, but never really worked.
 Signed-off-by: Thomas Gleixner <tglx@linutronix.de>
 ---
  arch/x86/include/asm/highmem.h |   23 +++++++++++++++++++++++
- arch/x86/mm/highmem_32.c       |    2 ++
+ arch/x86/mm/highmem_32.c       |   12 ++++++++++++
  include/linux/highmem.h        |    2 ++
  mm/highmem.c                   |   21 +++++++++++++++++----
- 4 files changed, 44 insertions(+), 4 deletions(-)
+ 4 files changed, 54 insertions(+), 4 deletions(-)
 
 Index: linux-stable/arch/x86/include/asm/highmem.h
 ===================================================================
@@ -60,15 +60,25 @@ Index: linux-stable/arch/x86/mm/highmem_32.c
 ===================================================================
 --- linux-stable.orig/arch/x86/mm/highmem_32.c
 +++ linux-stable/arch/x86/mm/highmem_32.c
-@@ -21,6 +21,7 @@ void kunmap(struct page *page)
+@@ -21,6 +21,17 @@ void kunmap(struct page *page)
  }
  EXPORT_SYMBOL(kunmap);
  
++#ifdef CONFIF_PREEMPT_RT_FULL
++void *__kmap_prot(struct page *page, pgprot_t prot)
++{
++	might_sleep();
++	if (!PageHighMem(page))
++		return page_address(page);
++	return kmap_high_prot(page, prot);
++}
++#endif
++
 +#ifndef CONFIG_PREEMPT_RT_FULL
  /*
   * kmap_atomic/kunmap_atomic is significantly faster than kmap/kunmap because
   * no global lock is needed and because the kmap code must perform a global TLB
-@@ -115,6 +116,7 @@ struct page *kmap_atomic_to_page(void *p
+@@ -115,6 +126,7 @@ struct page *kmap_atomic_to_page(void *p
  	return pte_page(*pte);
  }
  EXPORT_SYMBOL(kmap_atomic_to_page);
