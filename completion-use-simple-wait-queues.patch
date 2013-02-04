@@ -9,8 +9,9 @@ contention on the waitqueue lock.
 Signed-off-by: Thomas Gleixner <tglx@linutronix.de>
 ---
  include/linux/completion.h |    8 ++++----
+ include/linux/uprobes.h    |    1 +
  kernel/sched/core.c        |   34 +++++++++++++++++-----------------
- 2 files changed, 21 insertions(+), 21 deletions(-)
+ 3 files changed, 22 insertions(+), 21 deletions(-)
 
 Index: linux-stable/include/linux/completion.h
 ===================================================================
@@ -48,6 +49,18 @@ Index: linux-stable/include/linux/completion.h
  }
  
  extern void wait_for_completion(struct completion *);
+Index: linux-stable/include/linux/uprobes.h
+===================================================================
+--- linux-stable.orig/include/linux/uprobes.h
++++ linux-stable/include/linux/uprobes.h
+@@ -26,6 +26,7 @@
+ 
+ #include <linux/errno.h>
+ #include <linux/rbtree.h>
++#include <linux/wait.h>
+ 
+ struct vm_area_struct;
+ struct mm_struct;
 Index: linux-stable/kernel/sched/core.c
 ===================================================================
 --- linux-stable.orig/kernel/sched/core.c

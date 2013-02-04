@@ -33,7 +33,7 @@ Index: linux-stable/arch/x86/include/asm/highmem.h
  void *kmap_atomic_prot_pfn(unsigned long pfn, pgprot_t prot);
  struct page *kmap_atomic_to_page(void *ptr);
 +#else
-+void *kmap_prot(struct page *page, pgprot_t prot);
++void *__kmap_prot(struct page *page, pgprot_t prot);
 +# define kmap_atomic(page)			\
 +	({ pagefault_disable(); kmap(page); })
 +
@@ -44,10 +44,10 @@ Index: linux-stable/arch/x86/include/asm/highmem.h
 +	do { kunmap(kmap_to_page(kvaddr)); pagefault_enable(); } while(0)
 +
 +# define kmap_atomic_prot(page, prot)		\
-+	({ pagefault_disable(); kmap_prot(page, prot); })
++	({ pagefault_disable(); __kmap_prot(page, prot); })
 +
 +# define kmap_atomic_prot_pfn(pfn, prot)	\
-+	({ pagefault_disable(); kmap_prot(pfn_to_page(pfn), prot); })
++	({ pagefault_disable(); __kmap_prot(pfn_to_page(pfn), prot); })
 +
 +# define kmap_atomic_to_page(kvaddr)		\
 +	kmap_to_page(kvaddr)
@@ -84,7 +84,7 @@ Index: linux-stable/include/linux/highmem.h
  	return page_address(page);
  }
  
-+#define kmap_prot(page, prot)	kmap(page)
++#define __kmap_prot(page, prot)	kmap(page)
 +
  static inline void kunmap(struct page *page)
  {
