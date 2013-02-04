@@ -5,6 +5,9 @@
 ############################################################
 # UPSTREAM changes queued
 ############################################################
+fix-1-2-slub-do-not-dereference-null-pointer-in-node_match.patch
+fix-2-2-slub-tid-must-be-retrieved-from-the-percpu-area-of-the-current-processor.patch
+mm-highmem-off-by-one-fix.patch
 
 ############################################################
 # UPSTREAM FIXES, patches pending
@@ -618,7 +621,20 @@ sched-adjust-reset-on-fork-always.patch
 sched-enqueue-to-head.patch
 sched-consider-pi-boosting-in-setscheduler.patch
 block-use-cpu-chill.patch
+
+drivers-tty-pl011-irq-disable-madness.patch
+mm-bounce-local-irq-save-nort.patch
+mmci-remove-bogus-irq-save.patch
+slub-enable-irqs-for-no-wait.patch
+idle-state.patch
+might-sleep-check-for-idle.patch
+mm-swap-fix-initialization.patch
+wait-simple-rework-for-completions.patch
+completion-use-simple-wait-queues.patch
+
+x86-highmem-make-it-work.patch
+arm-highmem-use-kmap-on-rt.patch
+
+mm-make-pagefault-dis-enable-export-symbol.patch
 kconfig-disable-a-few-options-rt.patch
 kconfig-preempt-rt-full.patch
-
-#arm-highmem-use-kmap-on-rt.patch
