@@ -631,10 +631,11 @@ might-sleep-check-for-idle.patch
 mm-swap-fix-initialization.patch
 wait-simple-rework-for-completions.patch
 completion-use-simple-wait-queues.patch
-
-x86-highmem-make-it-work.patch
-arm-highmem-use-kmap-on-rt.patch
-
 mm-make-pagefault-dis-enable-export-symbol.patch
+
+x86_32-use-kmap-switch-for-non-highmem-as-well.patch
+highmem-rt-store-per-task-ptes-directly.patch
+arm-enable-highmem-for-rt.patch
+
 kconfig-disable-a-few-options-rt.patch
 kconfig-preempt-rt-full.patch
