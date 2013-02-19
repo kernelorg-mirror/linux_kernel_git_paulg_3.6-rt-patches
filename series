@@ -636,6 +636,9 @@ mm-make-pagefault-dis-enable-export-symbol.patch
 x86_32-use-kmap-switch-for-non-highmem-as-well.patch
 highmem-rt-store-per-task-ptes-directly.patch
 arm-enable-highmem-for-rt.patch
+acpi-rt-convert-acpi-lock-back-to-a-raw_spinlock_t.patch
 
+fix-rq-3elock-vs-logbuf_lock-unlock-race.patch
+serial-imx-fix-recursive-locking-bug.patch
 kconfig-disable-a-few-options-rt.patch
 kconfig-preempt-rt-full.patch
