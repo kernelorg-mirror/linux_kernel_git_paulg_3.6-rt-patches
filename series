@@ -330,6 +330,7 @@ rfc-printk-don-27t-call-printk_tick-in-printk_needs_cpu.patch
 # HRTIMERS
 hrtimers-prepare-full-preemption.patch
 hrtimer-fixup-hrtimer-callback-changes-for-preempt-r.patch
+0006-hrtimer-fix-the-miss-of-hrtimer_peek_ahead_timers-in.patch
 peter_zijlstra-frob-hrtimer.patch
 hrtimer-add-missing-debug_activate-aid.patch
 hrtimer-fix-reprogram-madness.patch
@@ -435,7 +436,6 @@ timer-handle-idle-trylock-in-get-next-timer-irq.patch
 timer.c-fix-build-fail-for-RT_FULL.patch
 
 # RCU
-rcu-force-preempt-rcu-for-rt.patch
 peter_zijlstra-frob-rcu.patch
 rcu-merge-rcu-bh-into-rcu-preempt-for-rt.patch
 rcu-tiny-merge-bh.patch
@@ -570,7 +570,6 @@ net-use-cpu-chill.patch
 lockdep-selftest-convert-spinlock-to-raw-spinlock.patch
 lockdep-selftest-only-do-hardirq-context-test-for-raw-spinlock.patch
 
-rt-disable-rt-group-sched.patch
 fs-jbd-pull-plug-when-waiting-for-space.patch
 perf-make-swevent-hrtimer-irqsafe.patch
 cpu-rt-rework-cpu-down.patch
@@ -635,10 +634,17 @@ mm-make-pagefault-dis-enable-export-symbol.patch
 
 x86_32-use-kmap-switch-for-non-highmem-as-well.patch
 highmem-rt-store-per-task-ptes-directly.patch
+0001-x86-highmem-close-race-between-clear-set-ptes.patch
+0002-x86-highmem-add-a-already-used-pte-check.patch
 arm-enable-highmem-for-rt.patch
+0003-arm-highmem-flush-tlb-on-unmap.patch
+0004-arm-highmem-close-race-between-clear-set-pte.patch
 acpi-rt-convert-acpi-lock-back-to-a-raw_spinlock_t.patch
 
 fix-rq-3elock-vs-logbuf_lock-unlock-race.patch
 serial-imx-fix-recursive-locking-bug.patch
+0005-futex-Ensure-lock-unlock-symetry-versus-pi_lock-and-.patch
+
 kconfig-disable-a-few-options-rt.patch
 kconfig-preempt-rt-full.patch
+

@@ -21,7 +21,7 @@ Index: linux-stable/kernel/irq/spurious.c
  {
 +#ifdef CONFIG_PREEMPT_RT_BASE
 +	printk(KERN_WARNING "irqfixup boot option not supported "
-+		"w/ CONFIG_PREEMPT_RT\n");
++		"w/ CONFIG_PREEMPT_RT_BASE\n");
 +	return 1;
 +#endif
  	irqfixup = 1;
@@ -33,7 +33,7 @@ Index: linux-stable/kernel/irq/spurious.c
  {
 +#ifdef CONFIG_PREEMPT_RT_BASE
 +	printk(KERN_WARNING "irqpoll boot option not supported "
-+		"w/ CONFIG_PREEMPT_RT\n");
++		"w/ CONFIG_PREEMPT_RT_BASE\n");
 +	return 1;
 +#endif
  	irqfixup = 2;

@@ -128,7 +128,7 @@ Index: linux-stable/kernel/wait-simple.c
  	raw_spin_lock_init(&head->lock);
 @@ -20,19 +38,31 @@ void __init_swait_head(struct swait_head
  }
- EXPORT_SYMBOL_GPL(__init_swait_head);
+ EXPORT_SYMBOL(__init_swait_head);
  
 +void swait_prepare_locked(struct swait_head *head, struct swaiter *w)
 +{
@@ -150,7 +150,7 @@ Index: linux-stable/kernel/wait-simple.c
 +	__set_current_state(state);
  	raw_spin_unlock_irqrestore(&head->lock, flags);
  }
- EXPORT_SYMBOL_GPL(swait_prepare);
+ EXPORT_SYMBOL(swait_prepare);
  
 +void swait_finish_locked(struct swait_head *head, struct swaiter *w)
 +{
@@ -164,7 +164,7 @@ Index: linux-stable/kernel/wait-simple.c
  	unsigned long flags;
 @@ -46,22 +76,43 @@ void swait_finish(struct swait_head *hea
  }
- EXPORT_SYMBOL_GPL(swait_finish);
+ EXPORT_SYMBOL(swait_finish);
  
 -int __swait_wake(struct swait_head *head, unsigned int state)
 +unsigned int
